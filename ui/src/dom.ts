@@ -9,6 +9,24 @@ export function el(tag: string, cls?: string, text?: string): HTMLElement {
   return n;
 }
 
+/** Render one binding. Whitespace separates sequence steps inside a binding. */
+export function keycapTrigger(trigger: string, view: "row" | "hints"): HTMLElement {
+  const wrap = el("span", view === "row" ? "row-key-group" : "hints-trigger");
+  for (const token of trigger.trim().split(/([+&]|\s+)/)) {
+    if (!token) continue;
+    if (!token.trim()) {
+      wrap.append(view === "row"
+        ? el("span", "row-sep row-sequence-step", "→")
+        : el("span", "hints-sep", "\u2009\u2009"));
+    } else if (token === "+" || token === "&") {
+      wrap.append(el("span", `${view}-sep`, token));
+    } else {
+      wrap.append(el("kbd", `${view}-key`, token));
+    }
+  }
+  return wrap;
+}
+
 // 异步点击处理器：`addEventListener` 的回调必须返回 void，直接塞 async 函数会把 Promise
 // 丢在没人处理的地方（钩不到失败）。这里显式 void 掉；处理器内部仍要自己 try/catch 提示。
 export function onClickAsync(target: HTMLElement, fn: () => Promise<void>): void {

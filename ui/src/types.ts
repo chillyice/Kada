@@ -387,6 +387,7 @@ export type Config = { folders: Folder[]; layers: Layer[]; shortcuts: ShortcutIt
 export type StatusPayload = {
   /** 激活层的显示名；缺省 = 基础层（没有层生效）。 */
   layer?: string;
+  layer_color?: string;
   /** 该层来自「长按锁定层」：松开切层键仍生效。 */
   locked: boolean;
   /** 注入中的键（任意键，见 7.3-⑭），`kind` 决定用词：按住 / 粘滞 / 单次。 */

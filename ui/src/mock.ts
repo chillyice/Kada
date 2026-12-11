@@ -557,6 +557,7 @@ case "run_entry":
         case "get_status_payload":
           return {
             layer: "导航层",
+            layer_color: "#4f9cf9",
             locked: true,
             mods: [
               { kind: "hold", key: "Ctrl" },

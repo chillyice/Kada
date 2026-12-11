@@ -307,37 +307,18 @@ export async function switchSection(tab: Section) {
   switchSectionNow(tab);
 }
 
-// 品牌字标：固定节奏的自动演示——亮一会儿，四字一起按下，再回弹并迸出星屑。
-// 纯装饰，不响应鼠标；系统开了「减少动态效果」就整段不跑，只留静止的发光字。
-export function startBrandLogoLoop() {
-  const brand = document.querySelector<HTMLElement>(".rail-brand");
-  if (!brand) return;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-  // 整拍 6s：按下 240ms → 回弹 + 星屑（760ms 内播完）→ 余下时间静止微闪。
-  const CYCLE_MS = 6000;
-  const PRESS_MS = 240;
-  const BURST_MS = 760;
-
-  const beat = () => {
-    brand.classList.add("is-pressed");
-    window.setTimeout(() => {
-      brand.classList.remove("is-pressed");
-      // 每次先摘类、强制一次样式计算再挂回，星屑动画才会从头重播。
-      brand.classList.remove("is-burst");
-      void brand.offsetWidth;
-      brand.classList.add("is-burst");
-      window.setTimeout(() => brand.classList.remove("is-burst"), BURST_MS);
-    }, PRESS_MS);
-    window.setTimeout(beat, CYCLE_MS);
-  };
-
-  // 首屏先亮 1.5 秒再按第一下，别一进界面就是暗的。
-  window.setTimeout(beat, 1500);
-
-  // 窗口最小化 / 隐藏时定时器会被节流，可能正好卡在「按下」那一帧；
-  // 回到前台先清掉中间态，别让字标停在暗色上等下一拍。
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) brand.classList.remove("is-pressed", "is-burst");
+export function bindBrandLogo() {
+  const button = document.querySelector<HTMLButtonElement>(".brand-word");
+  const burst = document.querySelector<HTMLElement>(".brand-burst");
+  if (!button || !burst) return;
+  let clearBurst: number | undefined;
+  button.addEventListener("click", () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    window.clearTimeout(clearBurst);
+    burst.classList.remove("is-burst");
+    void burst.offsetWidth;
+    burst.classList.add("is-burst");
+    clearBurst = window.setTimeout(() => burst.classList.remove("is-burst"), 800);
   });
 }
 

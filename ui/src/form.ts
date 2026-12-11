@@ -1315,7 +1315,7 @@ export function actionFields(
       );
     }
   } else if (a.type === "command") {
-    const ta = el("textarea", "action-textarea") as HTMLTextAreaElement;
+    const ta = el("textarea", "action-textarea command-source") as HTMLTextAreaElement;
     ta.value = a.command;
     ta.placeholder =
       a.shell === "cmd"

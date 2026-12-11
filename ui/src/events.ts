@@ -46,7 +46,7 @@ import {
   isConfirmPending,
   isListSection,
   resolveConfirm,
-  startBrandLogoLoop,
+  bindBrandLogo,
   switchSection,
 } from "./main";
 import {
@@ -181,7 +181,7 @@ export function bind() {
       .querySelectorAll<HTMLDetailsElement>(".spot-field[open]")
       .forEach((d) => (d.open = false));
   });
-  startBrandLogoLoop();
+  bindBrandLogo();
 
   renderThanks();
 

@@ -63,6 +63,9 @@ pub(crate) struct StatusPayload {
     /// 激活层的**显示名**（层没起名字时回落 id）；`None` = 基础层。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) layer: Option<String>,
+    /// Active layer's color mark, if configured. Emoji marks use the HUD default.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) layer_color: Option<String>,
     /// 该层来自「长按锁定层」（切换式）：松开切层键仍生效。
     pub(crate) locked: bool,
     /// 注入中的键（按住 / 粘滞 / 单次）。
@@ -106,24 +109,21 @@ fn mod_kind_label(kind: &str) -> &'static str {
     }
 }
 
-/// 层 id → 界面显示名（层没起名字就用 id；id 已不在配置里——例如刚被外部改动删掉——也照原样显示）。
-fn layer_label(cfg: &Config, id: &str) -> String {
-    cfg.layers
-        .iter()
-        .find(|l| l.id == id)
-        .map(|l| {
-            if l.name.trim().is_empty() {
-                l.id.clone()
-            } else {
-                l.name.clone()
-            }
-        })
-        .unwrap_or_else(|| id.to_string())
-}
-
 /// 引擎快照 + 配置 → 指示载荷（纯函数，可单测）。
 pub(crate) fn build_status(st: &EngineStatus, cfg: &Config) -> StatusPayload {
-    let layer = st.layer.as_deref().map(|id| layer_label(cfg, id));
+    let active = st
+        .layer
+        .as_ref()
+        .and_then(|id| cfg.layers.iter().find(|l| l.id == *id));
+    let layer = active
+        .filter(|l| !l.name.trim().is_empty())
+        .map(|l| &l.name)
+        .or(st.layer.as_ref())
+        .cloned();
+    let layer_color = active
+        .and_then(|l| l.mark.as_ref())
+        .filter(|mark| mark.starts_with('#'))
+        .cloned();
     let mut mods: Vec<StatusMod> = Vec::new();
     for (kind, set) in [
         ("hold", &st.hold),
@@ -140,6 +140,7 @@ pub(crate) fn build_status(st: &EngineStatus, cfg: &Config) -> StatusPayload {
     let summary = status_summary(layer.as_deref(), st.layer_locked, &mods);
     StatusPayload {
         layer,
+        layer_color,
         locked: st.layer_locked,
         mods,
         summary,

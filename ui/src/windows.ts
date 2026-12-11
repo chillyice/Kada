@@ -1,9 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { el } from "./dom";
+import { el, keycapTrigger } from "./dom";
 import { tr, trt } from "./i18n";
-import { applyTheme, loadTheme } from "./main";
+import { applyTheme, loadTheme, THEME_KEY } from "./main";
 import type { Config, HintsState, ShortcutItem, StatusPayload } from "./types";
 
 // 独立窗口 + 自绘标题栏（U-04 从 main.ts 搬出）。几个窗口共用同一份 index.html：
@@ -48,10 +48,24 @@ export async function bootstrapHud() {
   box.append(row);
   document.body.append(box);
   const MOD_KIND_LABEL: Record<string, string> = { hold: tr("按住"), sticky: tr("粘滞"), oneshot: tr("单次") };
+  const reportSize = () => {
+    const rect = row.getBoundingClientRect();
+    void invoke("hud_ready", {
+      width: Math.ceil(rect.width) + 14,
+      height: Math.ceil(rect.height) + 14,
+    }).catch(() => {});
+  };
+  // 常显时切主题或像素字体加载完成，方灯和文字可能一起变宽。
+  window.addEventListener("storage", (e) => {
+    if (e.key === THEME_KEY || e.key === null) reportSize();
+  });
+  document.fonts.addEventListener("loadingdone", reportSize);
   const render = (payload: StatusPayload | null) => {
     row.replaceChildren();
     if (payload?.layer) {
       const chip = el("span", "hud-chip hud-layer");
+      chip.classList.toggle("hud-locked", payload.locked);
+      if (payload.layer_color) chip.style.setProperty("--hud-lamp", payload.layer_color);
       chip.textContent = trt`层 · ${payload.layer}${payload.locked ? tr("（锁定）") : tr("（按住）")}`;
       row.append(chip);
     }
@@ -62,11 +76,7 @@ export async function bootstrapHud() {
     }
     // 量完内容再回报尺寸：窗口要贴屏幕底部居中，宽高得先知道（多给 2px 余量，宁可多留一点
     // 透明边也不能把内容裁掉——`.hud-row` 居中，多出来的部分是看不见的）。
-    const rect = row.getBoundingClientRect();
-    void invoke("hud_ready", {
-      width: Math.ceil(rect.width) + 14,
-      height: Math.ceil(rect.height) + 14,
-    }).catch(() => {});
+    reportSize();
   };
   await listen<StatusPayload>("status-change", (e) => render(e.payload));
   // 首次懒创建后补一次拉取：窗口刚建好时 status-change 事件可能早于监听器注册
@@ -218,19 +228,6 @@ export async function bootstrapHints() {
       .catch(() => {});
   };
 
-  /** 一条触发键 → kbd 片段。组合键 `+`、和弦 `&`、序列空格各按原样显示为分隔。 */
-  const triggerEl = (trigger: string): HTMLElement => {
-    const wrap = el("span", "hints-trigger");
-    for (const tok of trigger.split(/([+& ])/)) {
-      if (!tok) continue;
-      if (tok === "+" || tok === "&") wrap.append(el("span", "hints-sep", tok));
-      // 序列的空格用不断行细空格：普通空格在行内会被折叠掉，只剩两侧 padding，看不出来是两步。
-      else if (tok === " ") wrap.append(el("span", "hints-sep", "\u2009\u2009"));
-      else wrap.append(el("kbd", "hints-key", tok));
-    }
-    return wrap;
-  };
-
   const render = (c: Config) => {
     body.replaceChildren();
     const base: ShortcutItem[] = [];
@@ -262,7 +259,7 @@ export async function bootstrapHints() {
       for (const s of g.items) {
         const row = el("div", "hints-item");
         const keys = el("span", "hints-keys");
-        for (const t of s.triggers) keys.append(triggerEl(t));
+        for (const t of s.triggers) keys.append(keycapTrigger(t, "hints"));
         const name = s.name?.trim();
         const desc = s.description?.trim();
         const label = el("span", "hints-label", name || desc || tr("（未命名）"));

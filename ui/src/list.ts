@@ -1,4 +1,4 @@
-import { deepClone, el, toast } from "./dom";
+import { deepClone, el, keycapTrigger, toast } from "./dom";
 import { tr, trt } from "./i18n";
 import { isDraftDirty, state } from "./state";
 import {
@@ -327,6 +327,24 @@ function selectOnly(obj: object, li: HTMLElement) {
   li.classList.add("picked");
 }
 
+function appendRowKeys(trig: HTMLElement, bindings: string[]) {
+  const label = bindings.join(" / ");
+  if (!label.trim()) {
+    trig.classList.add("row-trigger-empty");
+    trig.append(el("span", "row-trigger-text", tr("未设触发键")));
+    return;
+  }
+  trig.title = label;
+  trig.classList.add("row-trigger-keys");
+  trig.append(el("span", "row-trigger-text trigger-plain", bindings.join(" ")));
+  const caps = el("span", "row-trigger-text trigger-keycaps");
+  for (const binding of bindings) {
+    if (caps.childElementCount) caps.append(el("span", "row-sep", " / "));
+    caps.append(keycapTrigger(binding, "row"));
+  }
+  trig.append(caps);
+}
+
 function shortcutRow(s: ShortcutItem, idx: number, depth: number): HTMLElement {
   const li = el(
     "li",
@@ -342,10 +360,10 @@ function shortcutRow(s: ShortcutItem, idx: number, depth: number): HTMLElement {
 
   // 列表行只呈现「组合键 + 名称」；描述与动作摘要移入详情页。
   const trig = el("span", "row-trigger");
-  if (s.triggers.length === 0) trig.classList.add("row-trigger-empty");
   appendLayerMark(trig, s.layer);
-  trig.append(el("span", "row-trigger-text", s.triggers.join(" ") || tr("未设触发键")));
+  appendRowKeys(trig, s.triggers);
   const name = el("span", "row-name", s.name || tr("（未命名）"));
+  name.title = name.textContent ?? "";
 
   const more = moreButton((btn) => openRowMenu(btn, li, s));
   li.append(
@@ -374,7 +392,7 @@ function remapRow(r: Remap, idx: number, depth: number): HTMLElement {
   // 没起名的用形态摘要（如「长按「层1」」）当标题，不再单独画箭头。
   const trig = el("span", "row-trigger");
   appendLayerMark(trig, r.layer);
-  trig.append(el("span", "row-trigger-text", r.from));
+  appendRowKeys(trig, [r.from]);
   li.append(
     kindIcon("remap"),
     trig,

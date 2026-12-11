@@ -1346,7 +1346,7 @@ fn status_payload_maps_layer_name_and_modifier_kinds() {
         layers: vec![kada_core::Layer {
             id: "L1".into(),
             name: "游戏层".into(),
-            ..Default::default()
+            mark: Some("#4f9cf9".into()),
         }],
         ..Default::default()
     };
@@ -1359,6 +1359,7 @@ fn status_payload_maps_layer_name_and_modifier_kinds() {
     };
     let p = build_status(&st, &cfg);
     assert_eq!(p.layer.as_deref(), Some("游戏层"), "层 id 要换成显示名");
+    assert_eq!(p.layer_color, cfg.layers[0].mark);
     assert!(p.locked);
     let kinds: Vec<(&str, &str)> = p.mods.iter().map(|m| (m.kind, m.key.as_str())).collect();
     assert_eq!(
