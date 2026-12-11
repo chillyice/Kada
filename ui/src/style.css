@@ -88,6 +88,12 @@ body {
   display: flex;
 }
 
+/* 主窗口由各面板独立滚动，扫光越过视口时也不能撑出页面滚动条。 */
+html:has(.layout),
+body:has(.layout) {
+  overflow: clip;
+}
+
 /* 滚动条：细、圆角、半透明（轨道透明，只留一根浮动的条），跟页面同色系——
    默认那根粗灰条在深色底上太扎眼。background-clip 要写在 background 之后（它是 background 简写的一部分）。 */
 * {
