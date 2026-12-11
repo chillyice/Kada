@@ -170,7 +170,54 @@ function renderThanks() {
   );
 }
 
+function bindListDivider() {
+  const pane = document.getElementById("list-pane")!;
+  const divider = document.getElementById("list-divider")!;
+  const storageKey = "kada.listWidth";
+  const min = 220;
+  const max = () => Math.max(min, Math.min(520, document.documentElement.clientWidth - 600));
+  const saved = Number(localStorage.getItem(storageKey));
+  let preferred = Number.isFinite(saved) && saved >= min ? saved : 300;
+  function applyWidth() {
+    const width = Math.min(preferred, max());
+    pane.style.width = `${width}px`;
+    divider.setAttribute("aria-valuemin", String(min));
+    divider.setAttribute("aria-valuemax", String(max()));
+    divider.setAttribute("aria-valuenow", String(width));
+  }
+  function resize(width: number) {
+    preferred = Math.max(min, Math.min(max(), Math.round(width)));
+    applyWidth();
+  }
+  applyWidth();
+  window.addEventListener("resize", applyWidth);
+  let offset = 0;
+  divider.addEventListener("pointerdown", (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    offset = pane.getBoundingClientRect().right - e.clientX;
+    divider.setPointerCapture(e.pointerId);
+    divider.classList.add("dragging");
+    e.preventDefault();
+    divider.focus();
+  });
+  divider.addEventListener("pointermove", (e) => {
+    if (divider.hasPointerCapture(e.pointerId)) resize(e.clientX + offset - pane.getBoundingClientRect().left);
+  });
+  divider.addEventListener("lostpointercapture", () => {
+    divider.classList.remove("dragging");
+    localStorage.setItem(storageKey, String(preferred));
+  });
+  divider.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    e.stopPropagation();
+    resize(pane.offsetWidth + (e.key === "ArrowRight" ? 10 : -10));
+    localStorage.setItem(storageKey, String(preferred));
+  });
+}
+
 export function bind() {
+  bindListDivider();
   document.querySelectorAll<HTMLButtonElement>(".rail-item").forEach((b) => {
     b.addEventListener("click", () => void switchSection(b.dataset.tab as Section));
   });

@@ -342,6 +342,7 @@ body.is-mac .titlebar {
 
 /* ---------- 中间：列表栏 ---------- */
 .list-pane {
+  position: relative;
   width: 300px;
   flex-shrink: 0;
   background: var(--panel);
@@ -349,6 +350,23 @@ body.is-mac .titlebar {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+
+#list-divider {
+  position: absolute;
+  inset: 0 -4px 0 auto;
+  width: 7px;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+#list-divider:is(:hover, :focus-visible, .dragging)::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+  background: var(--accent);
 }
 
 /* 工具栏：搜索 + 筛选 + 新增（Postman 顶栏同款排布）。

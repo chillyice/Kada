@@ -1,4 +1,5 @@
 {
+  "快捷键列表宽度": "Shortcut list width",
   "+ 添加分组": "+ Add group",
   "+ 添加动作": "+ Add action",
   "CMD 命令，如 echo hello（可用 {变量名} / {变量名.字段} 引用变量）": "CMD command, e.g. echo hello ({变量名} / {变量名.字段} reference a variable)",
