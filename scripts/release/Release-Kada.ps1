@@ -54,15 +54,17 @@ function Ok($msg) { Write-Host "   $msg" -ForegroundColor DarkGray }
 function Warn($msg) { Write-Host "   $msg" -ForegroundColor Yellow }
 function Fail($msg) { throw ("[release] FAILED: " + $msg) }
 
-function New-Headers {
+function New-Headers([uri]$url) {
   $h = @{ "User-Agent" = "kada-release"; "Accept" = "application/vnd.github+json" }
-  if ($script:Token) { $h["Authorization"] = "Bearer " + $script:Token }
+  if ($script:Token -and $url.GetLeftPart([UriPartial]::Authority) -eq "https://api.github.com") {
+    $h["Authorization"] = "Bearer " + $script:Token
+  }
   return $h
 }
 
 function Get-Json($url, [int]$tries = 3) {
   for ($n = 1; $n -le $tries; $n++) {
-    try { return Invoke-RestMethod -Headers (New-Headers) -Uri $url -TimeoutSec 30 -ErrorAction Stop }
+    try { return Invoke-RestMethod -Headers (New-Headers $url) -Uri $url -TimeoutSec 30 -ErrorAction Stop }
     catch {
       Warn ("api {0}/{1}: {2}" -f $n, $tries, $_.Exception.Message)
       if ($n -lt $tries) { Start-Sleep -Seconds (3 * $n) }
@@ -112,9 +114,10 @@ function Publish-Draft($rel, $tag) {
   # tag_name must be sent along: a PATCH on a draft that omits it re-tags the
   # release with an "untagged-..." placeholder (breaks every asset / updater url).
   $body = @{ draft = $false; tag_name = $tag } | ConvertTo-Json
+  $url = "https://api.github.com/repos/$Repo/releases/" + $rel.id
   for ($n = 1; $n -le 4; $n++) {
     try {
-      return Invoke-RestMethod -Method Patch -Headers (New-Headers) -ContentType "application/json" -Body $body -Uri ("https://api.github.com/repos/$Repo/releases/" + $rel.id) -TimeoutSec 60 -ErrorAction Stop
+      return Invoke-RestMethod -Method Patch -Headers (New-Headers $url) -ContentType "application/json" -Body $body -Uri $url -TimeoutSec 60 -ErrorAction Stop
     } catch {
       $detail = $_.Exception.Message
       $code = 0
@@ -175,7 +178,8 @@ function Invoke-Release {
 
   if ($Resume) {
     Step "resume $tag"
-    if (-not (git ls-remote --tags origin "refs/tags/$tag")) { Fail "tag $tag is not on the remote -- nothing was pushed, cannot resume" }
+    $remoteTag = Get-Json "https://api.github.com/repos/$Repo/git/ref/tags/$tag"
+    if (-not $remoteTag -or $remoteTag.ref -cne "refs/tags/$tag") { Fail "could not verify refs/tags/$tag on GitHub; check the tag and API connectivity before resuming" }
     Ok "tag $tag is on the remote"
   } else {
     Step "preflight"
