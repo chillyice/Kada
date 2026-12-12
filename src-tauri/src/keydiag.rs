@@ -13,10 +13,13 @@
 use crate::*;
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+#[cfg(any(target_os = "windows", test))]
+use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 /// 环形缓冲上限：设置页最多回看这么多条，再多也只占固定内存（诊断不能把内存拖起来）。
+#[cfg(target_os = "windows")]
 const MAX_LINES: usize = 300;
 /// 配对时最多往回找几行：探针与判定是同一次回调里的前后脚，正常只差 1 行；
 /// 留一点余量给「上一次的抬起还没配对」这类交叉。
@@ -73,6 +76,7 @@ pub(crate) struct KeyDiagSnapshot {
 }
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
+#[cfg(any(target_os = "windows", test))]
 static SEQ: AtomicU64 = AtomicU64::new(0);
 static LINES: LazyLock<Mutex<VecDeque<KeyDiagLine>>> =
     LazyLock::new(|| Mutex::new(VecDeque::new()));

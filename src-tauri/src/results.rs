@@ -311,11 +311,6 @@ pub(crate) fn set_tray_unread(app: &tauri::AppHandle, unread: bool) {
     let state = app.state::<KadaState>();
     let tray = state.tray.lock().unwrap();
     if let Some(tray) = tray.as_ref() {
-        let icon = if unread {
-            state.tray_unread.clone()
-        } else {
-            state.tray_base.clone()
-        };
-        let _ = tray.set_icon(icon);
+        let _ = tray.set_icon(Some(crate::tray::tray_image(unread)));
     }
 }

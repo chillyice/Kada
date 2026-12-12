@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <title>Kada</title>
+  <defs>
+    <path id="k" d="M2 2h3v5h1V6h2V4h2V2h4v2h-2v2h-2v1H8v2h2v1h2v2h2v2h-4v-2H8v-2H6V9H5v5H2z"/>
+  </defs>
+  <use href="#k" fill="#192d39" stroke="#192d39" stroke-width="2"/>
+  <use href="#k" fill="#63e8ff"/>
+</svg>

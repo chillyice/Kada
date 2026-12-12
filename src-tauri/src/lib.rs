@@ -521,13 +521,6 @@ pub fn run() {
             // 「配置被整份换掉」的旗标：监听线程置位，状态机定时器线程消费（见 spawn_engine_ticker）。
             let cfg_stale = Arc::new(AtomicBool::new(false));
 
-            // 托盘图标：基础 + 带红点（未读态）。转为 owned 以存入 state。
-            let base_icon: Option<tauri::image::Image<'static>> =
-                app.default_window_icon().map(|img| {
-                    tauri::image::Image::new_owned(img.rgba().to_vec(), img.width(), img.height())
-                });
-            let unread_icon = base_icon.as_ref().map(with_red_dot);
-
             // 钩子接线：事件即时查表；（Windows / Linux / macOS 都有实现）
             #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
             let engine = Arc::new(Mutex::new(Engine::new()));
@@ -782,8 +775,6 @@ pub fn run() {
                 unread,
                 runs,
                 tray: Mutex::new(None),
-                tray_base: base_icon.clone(),
-                tray_unread: unread_icon,
                 toast: Arc::new(Mutex::new(None)),
                 status: Arc::new(Mutex::new(None)),
                 prompt_payload: Mutex::new(None),
@@ -853,7 +844,7 @@ pub fn run() {
             let native_tray_menu: Option<Menu<tauri::Wry>> = None;
 
             let mut tray_builder = TrayIconBuilder::new()
-                .icon(base_icon.unwrap())
+                .icon(tray::tray_image(false))
                 // 托盘提示的初值；有层 / 修饰键生效时由 publish_status 换成当前状态摘要。
                 .tooltip("咔哒 Kada")
                 .show_menu_on_left_click(false)

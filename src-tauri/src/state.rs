@@ -203,12 +203,8 @@ pub(crate) struct KadaState {
     pub(crate) prompt_payload: Mutex<Option<PromptPayload>>,
     /// 输入窗的回传通道：`Some(值)` = 确定、`None` = 取消 / 关窗。在 [`ui_prompt`] 里填。
     pub(crate) prompt_tx: Mutex<Option<std::sync::mpsc::Sender<Option<String>>>>,
-    /// 托盘图标（用于运行时叠 / 去红点）。
+    /// 托盘句柄，用于切换常态 / 未读图标。
     pub(crate) tray: Mutex<Option<TrayIcon>>,
-    /// 托盘基础图标（无红点）。
-    pub(crate) tray_base: Option<tauri::image::Image<'static>>,
-    /// 托盘带红点图标（未读态）。
-    pub(crate) tray_unread: Option<tauri::image::Image<'static>>,
     /// 托盘菜单里的「快捷键提示」勾选项：提示框的可见性可能被窗口上的 × 改掉，
     /// 那时得把勾也抹掉——不记住它就只能干看着菜单与现状不一致。
     /// **只有 Linux 有原生菜单**（其余平台是自绘浮窗，勾选态每次弹出现读配置）。

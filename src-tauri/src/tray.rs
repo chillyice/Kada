@@ -1,4 +1,4 @@
-// 托盘（T-03 从 lib.rs 搬出）：自绘托盘菜单 + Linux 原生菜单 + 红点图标绘制。
+// 托盘（T-03 从 lib.rs 搬出）：自绘托盘菜单 + Linux 原生菜单 + 未读图标切换。
 // 菜单窗不可激活（Linux 收不到托盘点击，改走原生菜单），见 说明书 §6.3 / 架构设计 §3.21。
 
 use std::sync::atomic::Ordering;
@@ -351,26 +351,11 @@ pub(crate) fn build_tray_native_menu(app: &tauri::AppHandle) -> tauri::Result<Me
     )
 }
 
-/// 在图标右上角叠加一个红色圆点（未读标记），返回新图像。
-pub(crate) fn with_red_dot(icon: &tauri::image::Image<'_>) -> tauri::image::Image<'static> {
-    let w = icon.width() as usize;
-    let h = icon.height() as usize;
-    let mut rgba = icon.rgba().to_vec();
-    let r = ((w.min(h) as f32) * 0.20).max(1.0) as usize;
-    let cx = w.saturating_sub(r + 1);
-    let cy = r + 1;
-    for y in 0..h {
-        for x in 0..w {
-            let dx = x as isize - cx as isize;
-            let dy = y as isize - cy as isize;
-            if dx * dx + dy * dy <= (r as isize) * (r as isize) {
-                let i = (y * w + x) * 4;
-                rgba[i] = 0xe0; // R
-                rgba[i + 1] = 0x50; // G
-                rgba[i + 2] = 0x40; // B
-                rgba[i + 3] = 0xff; // A
-            }
-        }
+/// 托盘沿用橙色 K，未读标记叠在右上角。
+pub(crate) fn tray_image(unread: bool) -> tauri::image::Image<'static> {
+    if unread {
+        tauri::include_image!("icons/tray-orange-unread.png")
+    } else {
+        tauri::include_image!("icons/tray-orange.png")
     }
-    tauri::image::Image::new_owned(rgba, icon.width(), icon.height())
 }

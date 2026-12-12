@@ -94,9 +94,9 @@ function Wait-Workflow($tag, [int]$intervalSec, [int]$timeoutMin) {
   $start = Get-Date
   $tick = 0
   while (((Get-Date) - $start).TotalMinutes -lt $timeoutMin) {
-    $runs = Get-Json ("https://api.github.com/repos/$Repo/actions/runs?head_branch=$tag&per_page=10")
+    $runs = Get-Json ("https://api.github.com/repos/$Repo/actions/workflows/release.yml/runs?branch=$tag&per_page=10")
     $run = $null
-    if ($runs) { $run = $runs.workflow_runs | Where-Object { $_.name -like "Release*" } | Select-Object -First 1 }
+    if ($runs) { $run = $runs.workflow_runs | Where-Object { $_.head_branch -eq $tag } | Select-Object -First 1 }
     if ($run -and $run.status -eq "completed") { return $run }
     if ($tick % 3 -eq 0) {
       $state = if ($run) { $run.status } else { "not listed yet" }
@@ -210,11 +210,8 @@ function Invoke-Release {
     }
     Set-Text "src-tauri/tauri.conf.json" ('"version": "' + $current + '"') ('"version": "' + $Version + '"') "tauri.conf"
     Set-Text "src-tauri/Cargo.toml" ('version = "' + $current + '"') ('version = "' + $Version + '"') "Cargo.toml"
-    Set-Text "ui/package.json" ('"version": "' + $current + '"') ('"version": "' + $Version + '"') "package.json"
-
-    $lock = [IO.File]::ReadAllText((Join-Path $Root "ui/package-lock.json"))
-    $lock = $lock.Replace(('"version": "' + $current + '"'), ('"version": "' + $Version + '"'))
-    [IO.File]::WriteAllText((Join-Path $Root "ui/package-lock.json"), $lock, (New-Object Text.UTF8Encoding($false)))
+    npm --prefix ui version $Version --no-git-tag-version --ignore-scripts --offline | Out-Host
+    if ($LASTEXITCODE -ne 0) { Fail "npm version failed" }
 
     $cargoLock = [IO.File]::ReadAllText((Join-Path $Root "Cargo.lock"))
     $at = $cargoLock.IndexOf('name = "kada"')
